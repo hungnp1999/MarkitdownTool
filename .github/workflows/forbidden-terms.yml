@@ -3,7 +3,8 @@ name: Forbidden terms
 # Fails when a term from the FORBIDDEN_TERMS Actions secret (one term per line, set by the
 # owner) appears in the tree, in the commit messages being added, or in the PR title or body.
 # Matching is case-insensitive, whole words, fixed strings. The log names the file and line,
-# never the term.
+# never the term. A second step fails on comments, docstrings and docs headers that give orders
+# (scripts/check_comment_orders.py, exceptions in .github/comment-orders-allow.txt).
 on:
   push:
     branches: [main]
@@ -26,6 +27,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Block order-giving comments
+        run: python3 scripts/check_comment_orders.py
       - name: Scan tree, new commit messages, PR title and body
         env:
           TERMS: ${{ secrets.FORBIDDEN_TERMS }}
