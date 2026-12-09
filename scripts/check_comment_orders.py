@@ -2,7 +2,7 @@
 """Fail when a comment, docstring or docs header gives orders instead of explaining why.
 
 Comments say why the code has its shape (and may point to an ADR, issue or spec). They do not
-say who decided, what an agent may or may not do, or what is frozen; those rules live in
+say who decided, what an agent may or may not do, or what state a thing is in; those rules live in
 CLAUDE.md, the policy files and the ADRs. Person names are covered by the forbidden-terms
 scan of the whole tree, so they are not listed here.
 
@@ -28,7 +28,7 @@ PHRASES = re.compile(
     r"|\bowner\s+copies\b|\bowner'?s\s+cop(?:y|ies)\b",
     re.IGNORECASE,
 )
-# Spec headers say "frozen" about the subject (the core freeze), not as an order.
+# Spec headers use this word about the subject (the core freeze), not as an order.
 FROZEN = re.compile(r"\bfrozen\b", re.IGNORECASE)
 SCRIPT_SUFFIXES = {".ps1", ".sh", ".yml", ".yaml", ".toml"}
 HEADER_LINES = 12
