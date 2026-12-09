@@ -1,6 +1,6 @@
 markitdown[all]==0.1.9
 ocrmypdf==17.13.0
-pdfplumber==0.11.10
+pdfplumber==0.11.11
 pypdfium2==5.15.2
 pyinstaller==6.22.3
 mcp==2.3.0
