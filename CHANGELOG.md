@@ -11,6 +11,7 @@ Notable changes to MarkitdownTool are listed here by release.
 
 ### Added
 
+- `Forbidden terms` workflow also runs `scripts/check_comment_orders.py`, which fails when a comment, docstring or docs header gives orders ("do not edit", "frozen", "owner approved"); exceptions need a reason in `.github/comment-orders-allow.txt` (#67). No new dependency.
 - `docs/DEVELOPMENT_PROVENANCE.md`: `pc-01` also covers a second signing key, for the standard Windows account that AI agents run under (lfmap ADR-023).
 - `AGENTS.md`: rules for Google Antigravity as a Deputy agent on `ag/*` branches (scope, data, commits, checks); `CLAUDE.md` gains a review checklist for those branches and `docs/DEVELOPMENT_PROVENANCE.md` the `AI-Agent` trailer.
 - `ARCHITECTURE.md`: short module map, main flows and invariants, linked from `CLAUDE.md`; the `CLAUDE.md` workflow adds `/security-review` before merging sensitive code PRs and a diagram review before each release.

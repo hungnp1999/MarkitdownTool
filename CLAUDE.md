@@ -7,6 +7,7 @@ Guidance for Claude Code sessions working on MarkitdownTool. Keep this file shor
 - Talk to the maintainer in **Vietnamese**. Write code, comments, commit messages, PR and issue text, README and CHANGELOG in **English**.
 - UI strings live in `i18n.py` as `(english, vietnamese)` pairs; every new key needs both (enforced by `tests/test_i18n.py`).
 - Match the surrounding style: standard library first, small functions, few comments.
+- A comment explains why the code has this shape and may point to an ADR, issue or spec. It never says who decided, what an agent may or may not do, or what is frozen. `scripts/check_comment_orders.py` (Forbidden terms workflow) enforces it; exceptions need a reason in `.github/comment-orders-allow.txt`.
 
 ## Architecture
 
