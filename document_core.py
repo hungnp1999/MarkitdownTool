@@ -425,6 +425,14 @@ def prepare_image_input(source: Path, stream: BinaryIO | None, work_dir: Path) -
     return str(flattened), options
 
 
+STAGE_LOGGER = "markitdowntool.stages"
+
+
+def log_stage(name: str, seconds: float) -> None:
+    """One line per finished stage; the CLI prints this logger to stderr, the session log file keeps it too."""
+    logging.getLogger(STAGE_LOGGER).info("%s: %.1f s", name, seconds)
+
+
 class _PostprocessingLog(logging.Handler):
     """Logs when OCRmyPDF leaves page OCR for post-processing, so a stuck run shows which stage it is in."""
 
@@ -436,6 +444,7 @@ class _PostprocessingLog(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         if self.postprocessing_at is None and record.getMessage().startswith("Postprocessing"):
             self.postprocessing_at = time.monotonic()
+            log_stage("OCR pages", self.postprocessing_at - self.started)
             logging.getLogger(__name__).info(
                 "OCR post-processing started after %.0f s", self.postprocessing_at - self.started
             )
@@ -513,9 +522,11 @@ def run_ocr(
                 ocr_logger.removeHandler(stage_log)
                 ocr_logger.setLevel(previous_level)
             if stage_log.postprocessing_at is not None:
-                logging.getLogger(__name__).info(
-                    "OCR post-processing finished in %.0f s", time.monotonic() - stage_log.postprocessing_at
-                )
+                post_seconds = time.monotonic() - stage_log.postprocessing_at
+                logging.getLogger(__name__).info("OCR post-processing finished in %.0f s", post_seconds)
+                log_stage("OCR post-processing", post_seconds)
+            else:
+                log_stage("OCR pages", time.monotonic() - started)
     finally:
         for key, value in previous_environment.items():
             if value is None:
@@ -538,6 +549,7 @@ def convert_markdown(
     from markitdown import MarkItDown, StreamInfo
 
     logging.getLogger(__name__).info("Markdown conversion started: %s", source.name)
+    started = time.monotonic()
     if stream is None:
         result = MarkItDown().convert(str(source))
     else:
@@ -546,6 +558,7 @@ def convert_markdown(
     output_markdown = output_path_for(output_source or source, output_dir, ".md")
     output_markdown.write_text(result.text_content, encoding="utf-8")
     logging.getLogger(__name__).info("Markdown conversion completed: %s", output_markdown.name)
+    log_stage("Markdown", time.monotonic() - started)
     return output_markdown
 
 

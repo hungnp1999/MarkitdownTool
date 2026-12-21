@@ -9,6 +9,10 @@ Notable changes to MarkitdownTool are listed here by release.
 - OCR no longer hangs in "Postprocessing" on PDFs whose form XObjects share one `/Resources` (LibreOffice slide decks): `ocrmypdf` is raised to 17.15.1, which fixes the font scan upstream, and `run_ocr` asks for a plain PDF (`output_type="pdf"`) because the OCR PDF is only an input for MarkItDown (#72).
 - OCR logs when it enters and leaves post-processing, with elapsed seconds, so a stuck run shows its stage.
 
+### Added
+
+- The CLI prints the time of each OCR stage (`OCR pages`, `OCR post-processing`, `Markdown`) to stderr as it finishes; `--quiet` and `--json` keep stderr clean (#74).
+
 ### Changed
 
 - `Secret scan` workflow (gitleaks 8.30.1, binary pinned by SHA-256) replaces GitHub secret scanning, which is paid on private repositories (lfmap #346).
