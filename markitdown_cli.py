@@ -6,11 +6,12 @@ or the batch was cancelled, 2 = the request could not run (bad input, missing OC
 
 import argparse
 import json
+import logging
 import sys
 from threading import Event
 
 from app_runtime import APP_VERSION
-from document_core import ProcessingMode, ProgressUpdate
+from document_core import STAGE_LOGGER, ProcessingMode, ProgressUpdate
 
 
 EXIT_OK = 0
@@ -104,6 +105,11 @@ def _run_convert(args, paths) -> int:
             print(f"[{update.completed}/{update.total}] {stage}: {update.path.name}", file=sys.stderr)
 
     cancel = Event()
+    stage_handler = None
+    if not (args.quiet or args.json):
+        stage_handler = logging.StreamHandler(sys.stderr)
+        stage_handler.setFormatter(logging.Formatter("  %(message)s"))
+        logging.getLogger(STAGE_LOGGER).addHandler(stage_handler)
     try:
         result = convert(
             args.paths,
@@ -121,6 +127,9 @@ def _run_convert(args, paths) -> int:
         cancel.set()
         print("cancelled", file=sys.stderr)
         return EXIT_FILE_FAILURES
+    finally:
+        if stage_handler:
+            logging.getLogger(STAGE_LOGGER).removeHandler(stage_handler)
 
     if args.json:
         _print_json(result)
