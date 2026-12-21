@@ -5,6 +5,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 import unicodedata
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
@@ -424,6 +425,22 @@ def prepare_image_input(source: Path, stream: BinaryIO | None, work_dir: Path) -
     return str(flattened), options
 
 
+class _PostprocessingLog(logging.Handler):
+    """Logs when OCRmyPDF leaves page OCR for post-processing, so a stuck run shows which stage it is in."""
+
+    def __init__(self, started: float) -> None:
+        super().__init__(logging.INFO)
+        self.started = started
+        self.postprocessing_at: float | None = None
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if self.postprocessing_at is None and record.getMessage().startswith("Postprocessing"):
+            self.postprocessing_at = time.monotonic()
+            logging.getLogger(__name__).info(
+                "OCR post-processing started after %.0f s", self.postprocessing_at - self.started
+            )
+
+
 def run_ocr(
     source: Path,
     languages: list[str],
@@ -467,20 +484,37 @@ def run_ocr(
                 text_options = {"force_ocr": True}
                 if force_pages:
                     text_options["pages"] = ",".join(str(page) for page in force_pages)
-            with hide_ocr_console_windows():
-                exit_code = ocrmypdf.ocr(
-                    input_file,
-                    str(output_pdf),
-                    language=languages,
-                    deskew=True,
-                    rotate_pages=True,
-                    progress_bar=False,
-                    use_threads=os.name == "nt",
-                    # Never call a Ghostscript (AGPL) the user happens to have installed.
-                    pdfa_backend="internal",
-                    rasterizer="pypdfium",
-                    **text_options,
-                    **image_options,
+            started = time.monotonic()
+            stage_log = _PostprocessingLog(started)
+            ocr_logger = logging.getLogger("ocrmypdf")
+            previous_level = ocr_logger.level
+            ocr_logger.setLevel(logging.INFO)
+            ocr_logger.addHandler(stage_log)
+            try:
+                with hide_ocr_console_windows():
+                    exit_code = ocrmypdf.ocr(
+                        input_file,
+                        str(output_pdf),
+                        language=languages,
+                        deskew=True,
+                        rotate_pages=True,
+                        progress_bar=False,
+                        use_threads=os.name == "nt",
+                        # Never call a Ghostscript (AGPL) the user happens to have installed.
+                        pdfa_backend="internal",
+                        rasterizer="pypdfium",
+                        # The OCR PDF is only an input for MarkItDown; the PDF/A auto path adds a
+                        # font scan that hung on shared form XObjects (issue #72).
+                        output_type="pdf",
+                        **text_options,
+                        **image_options,
+                    )
+            finally:
+                ocr_logger.removeHandler(stage_log)
+                ocr_logger.setLevel(previous_level)
+            if stage_log.postprocessing_at is not None:
+                logging.getLogger(__name__).info(
+                    "OCR post-processing finished in %.0f s", time.monotonic() - stage_log.postprocessing_at
                 )
     finally:
         for key, value in previous_environment.items():
