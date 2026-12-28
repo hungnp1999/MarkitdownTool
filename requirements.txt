@@ -3,5 +3,5 @@ ocrmypdf==17.15.1
 pdfplumber==0.11.10
 pypdfium2==5.15.2
 pyinstaller==6.22.3
-mcp==2.3.0
+mcp==2.4.1
 pywin32==312; sys_platform == "win32"
