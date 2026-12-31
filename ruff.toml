@@ -1,5 +1,5 @@
-# Security lint only (bandit-style rules). CodeQL is not used: the repository is private
-# and GitHub Code Security is paid (lfmap issue #346).
+# Security lint (bandit-style rules). It runs beside CodeQL, which is free only while the
+# repository is public (lfmap issue #346).
 target-version = "py312"
 extend-exclude = ["build", "dist", "installer"]
 
